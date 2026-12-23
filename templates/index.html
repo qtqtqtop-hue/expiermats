@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block user %}
+<div class="userbar np"><span>{{ session.user }}</span>
+<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>خروج</button></form></div>
+{% endblock %}
+{% block main %}
+<div class="stats np">{% for k, t, n in cards %}<a class="{{ k }}" href="{{ url_for('index', only=k, days=days) }}"><b>{{ n }}</b>{{ t }}</a>{% endfor %}</div>
+{% if bad + warn %}<div class="alert">⚠️ إنذار: {{ bad }} مادة منتهية و{{ warn }} قريبة من الانتهاء</div>{% endif %}
+<form class="np card" method="post" action="{{ url_for('save') }}">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ edit.id }}">
+{% for k, label in fields %}<label>{{ label }}<input name="{{ k }}" type="{{ 'date' if k == 'exp' else 'number' if k == 'qty' else 'text' }}" step="any" value="{{ edit[k] }}" {% if k in ('name','qty','exp') %}required{% endif %}></label>{% endfor %}
+<button>{{ "حفظ التعديل" if edit else "إضافة المادة" }}</button>
+</form>
+<form class="np card">
+<label>بحث<input name="q" value="{{ q }}"></label>
+<label>الحالة<select name="only"><option value="">الكل</option>{% for k, v in states.items() %}<option value="{{ k }}" {% if k == only %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>التنبيه قبل (يوم)<input name="days" type="number" min="1" value="{{ days }}"></label><button>عرض</button>
+</form>
+<p class="np"><button id="print">طباعة / PDF</button>
+<a class="btn" href="{{ url_for('report', days=days) }}">تقرير Excel (CSV)</a>
+<a class="btn" href="{{ url_for('backup') }}">نسخة احتياطية من قاعدة البيانات</a>
+<label class="btn">استيراد ملف JSON<input type="file" id="f" accept=".json" hidden></label></p>
+<p>تاريخ التقرير: {{ today }}</p>
+<div class="wrap"><table>
+<tr>{% for k, label in fields %}<th>{{ label }}</th>{% endfor %}<th>الحالة</th><th class="np"></th></tr>
+{% for r in items %}<tr class="{{ r.state }}">{% for k, label in fields %}<td>{{ r[k] }}</td>{% endfor %}
+<td>{{ states[r.state] }} ({{ r.left }} يوم)</td>
+<td class="np"><a href="{{ url_for('index', edit=r.id, days=days) }}">تعديل</a>
+<form class="del" method="post" action="{{ url_for('delete') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ r.id }}"><button>حذف</button></form></td></tr>{% endfor %}
+</table></div>
+<form id="imp" method="post" action="{{ url_for('import_json') }}" data-alert="{{ bad + warn }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="data"></form>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}
