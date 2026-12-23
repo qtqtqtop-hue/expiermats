@@ -1,0 +1,11 @@
+# بيانات وأسرار - لا ترفع أبداً
+*.db
+*.db-*
+*.sqlite*
+*.csv
+*.json
+secret_key
+.env
+__pycache__/
+*.pyc
+.venv/
